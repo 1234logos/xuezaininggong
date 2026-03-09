@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#1a73e8">
+    <meta name="apple-mobile-web-app-title" content="学在宁工">
+    <title>学在宁工 - 智能问答系统</title>
+    <style>
+        :root {
+            --primary-color: #1a73e8;
+            --primary-dark: #1557b0;
+            --bg-gradient-start: #667eea;
+            --bg-gradient-end: #764ba2;
+            --text-primary: #333;
+            --text-secondary: #666;
+            --white: #ffffff;
+            --shadow: 0 10px 40px rgba(0,0,0,0.1);
+            --border-radius: 16px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, var(--bg-gradient-start) 0%, var(--bg-gradient-end) 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 0;
+        }
+
+        .app-container {
+            width: 100%;
+            height: 100vh;
+            background: var(--white);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-dark) 100%);
+            padding: 20px;
+            text-align: center;
+            color: var(--white);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .header p {
+            font-size: 12px;
+            opacity: 0.9;
+        }
+
+        .chat-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #f8f9fa;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .welcome-message {
+            text-align: center;
+            padding: 40px 20px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .welcome-icon {
+            font-size: 56px;
+            margin-bottom: 20px;
+            animation: bounce 2s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .welcome-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 12px;
+        }
+
+        .welcome-desc {
+            font-size: 14px;
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        .message {
+            margin-bottom: 16px;
+            display: flex;
+            flex-direction: column;
+            animation: fadeIn 0.3s ease;
+            max-width: 85%;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.user {
+            align-self: flex-end;
+        }
+
+        .message.bot {
+            align-self: flex-start;
+        }
+
+        .message-bubble {
+            padding: 14px 18px;
+            border-radius: 18px;
+            font-size: 14px;
+            line-height: 1.6;
+            word-wrap: break-word;
+        }
+
+        .message.user .message-bubble {
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-dark) 100%);
+            color: var(--white);
+            border-bottom-right-radius: 4px;
+        }
+
+        .message.bot .message-bubble {
+            background: var(--white);
+            color: var(--text-primary);
+            border-bottom-left-radius: 4px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+        }
+
+        .message-source {
+            font-size: 11px;
+            color: #999;
+            margin-top: 6px;
+            padding: 0 4px;
+        }
+
+        .context-indicator {
+            font-size: 11px;
+            color: var(--primary-color);
+            background: #e3f2fd;
+            padding: 4px 10px;
+            border-radius: 12px;
+            margin-bottom: 8px;
+            align-self: flex-start;
+        }
+
+        .quick-questions {
+            padding: 16px 20px;
+            background: var(--white);
+            border-top: 1px solid #eee;
+        }
+
+        .quick-questions-title {
+            font-size: 12px;
+            color: #999;
+            margin-bottom: 10px;
+        }
+
+        .quick-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .quick-tag {
+            background: linear-gradient(135deg, #f0f4f8 0%, #e8eef4 100%);
+            color: var(--primary-color);
+            padding: 8px 14px;
+            border-radius: 18px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: 1px solid #e0e0e0;
+        }
+
+        .quick-tag:hover {
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-dark) 100%);
+            color: var(--white);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(26,115,232,0.3);
+        }
+
+        .input-area {
+            padding: 16px 20px;
+            background: var(--white);
+            border-top: 1px solid #eee;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .input-wrapper {
+            flex: 1;
+            position: relative;
+        }
+
+        .input-field {
+            width: 100%;
+            padding: 14px 20px;
+            border: 2px solid #e8e8e8;
+            border-radius: 24px;
+            font-size: 14px;
+            font-family: inherit;
+            outline: none;
+            transition: all 0.3s ease;
+            background: #f8f9fa;
+        }
+
+        .input-field:focus {
+            border-color: var(--primary-color);
+            background: var(--white);
+            box-shadow: 0 0 0 4px rgba(26,115,232,0.1);
+        }
+
+        .input-field::placeholder {
+            color: #aaa;
+        }
+
+        .send-btn {
+            width: 48px;
+            height: 48px;
+            border: none;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-dark) 100%);
+            color: var(--white);
+            font-size: 18px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(26,115,232,0.3);
+        }
+
+        .send-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 16px rgba(26,115,232,0.4);
+        }
+
+        .send-btn:active {
+            transform: scale(0.95);
+        }
+
+        .send-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .typing-indicator {
+            display: none;
+            padding: 14px 18px;
+            background: var(--white);
+            border-radius: 18px;
+            border-bottom-left-radius: 4px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+            margin-bottom: 16px;
+            align-self: flex-start;
+            max-width: 60px;
+        }
+
+        .typing-indicator.active {
+            display: flex;
+            gap: 4px;
+        }
+
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            background: #ccc;
+            border-radius: 50%;
+            animation: typing 1.4s infinite;
+        }
+
+        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes typing {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-6px); }
+        }
+
+        @media (max-width: 480px) {
+            .app-container {
+                height: 100vh;
+                border-radius: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <div class="header">
+            <h1>🎓 学在宁工</h1>
+            <p>智能问答系统</p>
+        </div>
+
+        <div class="chat-area" id="chatArea">
+            <div class="welcome-message" id="welcomeMessage">
+                <div class="welcome-icon">🤖</div>
+                <div class="welcome-title">你好，我是学在宁工智能助手</div>
+                <div class="welcome-desc">有什么关于校规校纪、教务流程、权益保障的问题都可以问我，我会尽力为你解答！</div>
+            </div>
+            <div class="typing-indicator" id="typingIndicator">
+                <span class="typing-dot"></span>
+                <span class="typing-dot"></span>
+                <span class="typing-dot"></span>
+            </div>
+        </div>
+
+        <div class="quick-questions" id="quickQuestions">
+            <div class="quick-questions-title">💡 试试这样问我</div>
+            <div class="quick-tags" id="quickTags"></div>
+        </div>
+
+        <div class="input-area">
+            <div class="input-wrapper">
+                <input type="text" class="input-field" id="inputField" placeholder="请输入你的问题..." maxlength="200">
+            </div>
+            <button class="send-btn" id="sendBtn">➤</button>
+        </div>
+    </div>
+
+    <script>
+        // 知识库数据
+        const knowledgeBase = {
+            "course_selection": [
+                {"question": "如何选课？", "answer": "学生需在规定的选课时间内，通过学校教务系统进行选课。具体步骤：1. 登录教务系统；2. 进入选课模块；3. 选择课程类型（必修课/选修课）；4. 搜索并选择目标课程；5. 确认提交。", "keywords": ["选课", "如何选课", "选课流程"], "source": "学生手册 - 教务管理 - 选课管理"},
+                {"question": "如何退课？", "answer": "学生需在规定的退课时间内，通过教务系统进行退课。具体步骤：1. 登录教务系统；2. 进入已选课程列表；3. 选择需要退课的课程；4. 点击退课按钮并确认。", "keywords": ["退课", "如何退课", "退课流程"], "source": "学生手册 - 教务管理 - 选课管理"},
+                {"question": "选课时间是什么时候？", "answer": "选课时间一般安排在每学期开学前两周和学期中。具体时间以学校教务系统通知为准。", "keywords": ["选课时间", "什么时候选课"], "source": "学生手册 - 教务管理 - 选课管理"},
+                {"question": "退课截止时间是什么时候？", "answer": "退课截止时间一般为每学期第4周末。具体时间以学校教务系统通知为准。", "keywords": ["退课时间", "退课截止时间"], "source": "学生手册 - 教务管理 - 选课管理"},
+                {"question": "选课人数已满怎么办？", "answer": "如果课程人数已满，学生可以：1. 选择其他时间段的同一课程；2. 选择其他教师的同一课程；3. 等待有学生退课后的补选机会。", "keywords": ["选课已满", "人数已满"], "source": "学生手册 - 教务管理 - 选课管理"},
+                {"question": "如何查询已选课程？", "answer": "学生可以通过教务系统查询已选课程：1. 登录教务系统；2. 进入已选课程列表；3. 查看已选课程信息。", "keywords": ["查询课程", "已选课程"], "source": "学生手册 - 教务管理 - 选课管理"},
+                {"question": "选课需要注意什么？", "answer": "选课注意事项：1. 仔细阅读选课通知；2. 合理安排课程时间；3. 注意课程先修要求；4. 及时完成选课和退课；5. 关注选课结果。", "keywords": ["选课注意", "注意事项"], "source": "学生手册 - 教务管理 - 选课管理"},
+                {"question": "如何改选课程？", "answer": "改选课程需要先退掉原课程，然后重新选择其他课程。改选时间与退课时间相同。", "keywords": ["改选课程", "更换课程"], "source": "学生手册 - 教务管理 - 选课管理"},
+                {"question": "体育课如何选课？", "answer": "体育课选课与其他课程相同，在教务系统中选择。学生可以根据自己的兴趣选择不同的体育项目。", "keywords": ["体育课选课", "体育选课"], "source": "学生手册 - 教务管理 - 选课管理"},
+                {"question": "选修课有什么要求？", "answer": "选修课要求：1. 修满规定的学分；2. 选择与专业相关的课程；3. 注意课程时间冲突；4. 按时参加课程学习。", "keywords": ["选修课要求", "选修课程"], "source": "学生手册 - 教务管理 - 选课管理"},
+                {"question": "必修课可以退课吗？", "answer": "必修课原则上不允许退课。如因特殊情况需要退课，需经学院批准。", "keywords": ["必修课退课", "退必修课"], "source": "学生手册 - 教务管理 - 选课管理"},
+                {"question": "如何补选课程？", "answer": "补选课程时间一般在每学期第2-3周。学生可以在教务系统中查看是否有课程有空缺名额。", "keywords": ["补选课程", "补选课"], "source": "学生手册 - 教务管理 - 选课管理"},
+                {"question": "缓考申请需要什么材料？", "answer": "缓考申请一般需要提供：1. 缓考申请表；2. 相关证明材料（如病假需提供医院证明，事假需提供相关证明）；3. 辅导员和学院审批意见。", "keywords": ["缓考材料", "缓考需要什么"], "source": "学生手册 - 教务管理 - 考试管理"},
+                {"question": "缓考如何申请？", "answer": "缓考申请流程：1. 填写缓考申请表；2. 提供相关证明材料；3. 经辅导员审核；4. 学院领导批准；5. 报教务处备案。", "keywords": ["缓考申请", "如何申请缓考"], "source": "学生手册 - 教务管理 - 考试管理"},
+                {"question": "缓考成绩如何计算？", "answer": "缓考成绩与正常考试成绩计算方式相同，按实际考试分数计入总评成绩。", "keywords": ["缓考成绩", "缓考分数"], "source": "学生手册 - 教务管理 - 考试管理"},
+                {"question": "重修课程如何选课？", "answer": "重修课程选课与正常选课相同，在教务系统中选择。学生需要缴纳重修费用。", "keywords": ["重修选课", "重修课程"], "source": "学生手册 - 教务管理 - 考试管理"},
+                {"question": "重修费用是多少？", "answer": "重修费用按照学分计算，一般为每学分100-150元。具体费用以学校财务部门通知为准。", "keywords": ["重修费用", "重修多少钱"], "source": "学生手册 - 教务管理 - 考试管理"},
+                {"question": "如何查询考试时间？", "answer": "学生可以通过教务系统查询考试时间：1. 登录教务系统；2. 进入考试安排页面；3. 查看课程考试时间和地点。", "keywords": ["考试时间", "查询考试"], "source": "学生手册 - 教务管理 - 考试管理"},
+                {"question": "考试违纪如何处理？", "answer": "考试违纪处理：1. 取消考试资格，该课程成绩记为零分；2. 给予纪律处分，情节严重者可能被开除学籍；3. 影响学位授予。", "keywords": ["考试违纪", "违纪处理"], "source": "学生手册 - 教务管理 - 考试管理"},
+                {"question": "如何申请补考？", "answer": "补考申请：1. 学生在考试成绩公布后，对不及格课程提出补考申请；2. 经学院审核；3. 参加学校组织的补考。", "keywords": ["补考申请", "如何申请补考"], "source": "学生手册 - 教务管理 - 考试管理"},
+                {"question": "补考时间是什么时候？", "answer": "补考时间一般安排在每学期开学后两周内。具体时间以学校教务系统通知为准。", "keywords": ["补考时间", "什么时候补考"], "source": "学生手册 - 教务管理 - 考试管理"},
+                {"question": "补考成绩如何计算？", "answer": "补考成绩按实际考试分数计算，最高记为60分。", "keywords": ["补考成绩", "补考分数"], "source": "学生手册 - 教务管理 - 考试管理"},
+                {"question": "如何计算学分绩点？", "answer": "学分绩点计算方法：1. 百分制成绩转换为绩点；2. 每门课程的学分乘以对应绩点；3. 所有课程的绩点总和除以总学分。", "keywords": ["绩点计算", "学分绩点"], "source": "学生手册 - 教务管理 - 成绩管理"},
+                {"question": "如何查询成绩？", "answer": "学生可以通过教务系统查询成绩：1. 登录教务系统；2. 进入成绩查询页面；3. 查看各学期课程成绩。", "keywords": ["查询成绩", "如何查成绩"], "source": "学生手册 - 教务管理 - 成绩管理"},
+                {"question": "成绩有误怎么办？", "answer": "成绩有误处理：1. 向任课教师提出成绩复核申请；2. 教师审核后提交成绩修改申请；3. 经学院和教务处批准后修改成绩。", "keywords": ["成绩有误", "成绩复核"], "source": "学生手册 - 教务管理 - 成绩管理"},
+                {"question": "如何申请成绩证明？", "answer": "成绩证明申请：1. 填写成绩证明申请表；2. 提供身份证原件；3. 到教务处办理；4. 一般需要1-3个工作日。", "keywords": ["成绩证明", "申请证明"], "source": "学生手册 - 教务管理 - 成绩管理"},
+                {"question": "毕业需要多少学分？", "answer": "毕业学分要求：1. 本科生一般需要修满160-180学分；2. 具体学分要求以各专业培养方案为准。", "keywords": ["毕业学分", "需要多少学分"], "source": "学生手册 - 教务管理 - 学籍管理"},
+                {"question": "如何申请休学？", "answer": "休学申请流程：1. 填写休学申请表；2. 提供相关证明材料；3. 家长签字同意；4. 经学院审核；5. 报教务处批准。", "keywords": ["休学申请", "如何休学"], "source": "学生手册 - 教务管理 - 学籍管理"},
+                {"question": "休学最长可以多久？", "answer": "休学最长年限为2年。休学期间保留学籍。", "keywords": ["休学期限", "休学多久"], "source": "学生手册 - 教务管理 - 学籍管理"},
+                {"question": "如何申请复学？", "answer": "复学申请流程：1. 填写复学申请表；2. 提供相关证明材料；3. 经学院审核；4. 报教务处批准；5. 办理复学手续。", "keywords": ["复学申请", "如何复学"], "source": "学生手册 - 教务管理 - 学籍管理"}
+            ],
+            "leave_request": [
+                {"question": "如何申请请假？", "answer": "学生请假需通过学校请假系统或向辅导员提交书面申请。具体流程：1. 填写请假申请表；2. 提供相关证明材料；3. 经辅导员审核；4. 学院领导批准；5. 重要请假需报教务处备案。", "keywords": ["请假", "如何请假", "请假流程"], "source": "学生手册 - 学生管理 - 请假管理"},
+                {"question": "请假需要什么材料？", "answer": "请假需要的材料包括：1. 请假申请表；2. 相关证明材料（如病假需提供医院诊断证明，事假需提供相关证明）；3. 特殊情况可能需要家长签字。", "keywords": ["请假材料", "需要什么材料"], "source": "学生手册 - 学生管理 - 请假管理"},
+                {"question": "请假审批流程是什么？", "answer": "请假审批流程：1. 学生提交请假申请和证明材料；2. 辅导员审核；3. 学院领导批准；4. 请假三天以上需报教务处备案；5. 学生需将审批后的请假条交至相关部门。", "keywords": ["请假审批", "审批流程"], "source": "学生手册 - 学生管理 - 请假管理"},
+                {"question": "请假条交给谁？", "answer": "请假条审批流程：1. 先交辅导员审核；2. 再交学院领导审批；3. 三天以上请假需报教务处备案；4. 最后将请假条复印件交任课教师，原件留存学院。", "keywords": ["请假条", "交给谁"], "source": "学生手册 - 学生管理 - 请假管理"},
+                {"question": "如何续假？", "answer": "如需续假，应在原请假期满前办理续假手续。续假流程：1. 填写续假申请表；2. 提供续假理由和相关证明；3. 经辅导员和学院审批；4. 未经批准擅自超假按旷课处理。", "keywords": ["续假", "如何续假"], "source": "学生手册 - 学生管理 - 请假管理"},
+                {"question": "如何销假？", "answer": "学生请假结束后，应及时销假。销假流程：1. 到辅导员处办理销假手续；2. 提供相关证明材料；3. 辅导员在请假系统中确认销假。", "keywords": ["销假", "如何销假"], "source": "学生手册 - 学生管理 - 请假管理"},
+                {"question": "病假需要什么证明？", "answer": "病假需要提供二级甲等以上医院出具的诊断证明，包括：1. 病历本；2. 诊断证明；3. 病假条。", "keywords": ["病假证明", "病假材料"], "source": "学生手册 - 学生管理 - 请假管理"},
+                {"question": "事假需要什么证明？", "answer": "事假需要提供相关证明材料，如：1. 直系亲属病重证明；2. 家庭重大事件证明；3. 其他特殊情况的相关证明。", "keywords": ["事假证明", "事假材料"], "source": "学生手册 - 学生管理 - 请假管理"},
+                {"question": "请假天数有限制吗？", "answer": "请假天数限制：1. 一般情况下，事假每次不超过7天；2. 病假根据医院证明确定；3. 一学期累计请假不超过30天。", "keywords": ["请假天数", "请假限制"], "source": "学生手册 - 学生管理 - 请假管理"},
+                {"question": "请假期间的课程怎么办？", "answer": "请假期间的课程处理：1. 学生应及时向任课教师请假；2. 事后及时补修课程内容；3. 参加相应的补考或缓考。", "keywords": ["请假课程", "课程怎么办"], "source": "学生手册 - 学生管理 - 请假管理"},
+                {"question": "请假会影响成绩吗？", "answer": "请假本身不影响成绩，但缺课可能影响平时成绩。学生应及时与任课教师沟通，补修所缺课程内容。", "keywords": ["请假影响", "影响成绩"], "source": "学生手册 - 学生管理 - 请假管理"},
+                {"question": "如何查询请假审批进度？", "answer": "查询请假审批进度：1. 登录学校请假系统查看；2. 咨询辅导员；3. 到学院教学办公室查询。审批通过后，系统会发送通知。", "keywords": ["请假进度", "请假查询"], "source": "学生手册 - 学生管理 - 请假管理"},
+                {"question": "请假条格式有什么要求？", "answer": "请假条格式要求：1. 使用学校统一格式的请假申请表；2. 写明请假原因、起止时间；3. 学生本人签字；4. 附上相关证明材料；5. 按审批流程逐级签字。", "keywords": ["请假条格式", "请假表"], "source": "学生手册 - 学生管理 - 请假管理"},
+                {"question": "紧急情况下如何请假？", "answer": "紧急情况下请假：1. 先通过电话或短信向辅导员请假；2. 事后及时补办书面请假手续；3. 提供相关证明材料。", "keywords": ["紧急请假", "急事请假"], "source": "学生手册 - 学生管理 - 请假管理"},
+                {"question": "节假日期间如何请假？", "answer": "节假日期间请假：1. 提前办理请假手续；2. 说明请假原因和去向；3. 确保联系方式畅通；4. 注意安全。", "keywords": ["节假日请假", "假期请假"], "source": "学生手册 - 学生管理 - 请假管理"},
+                {"question": "实习期间如何请假？", "answer": "实习期间请假：1. 向实习单位和学校同时请假；2. 提供相关证明材料；3. 经实习单位和学校批准；4. 妥善安排实习工作。", "keywords": ["实习请假", "实习期间"], "source": "学生手册 - 学生管理 - 请假管理"},
+                {"question": "旷课如何处理？", "answer": "旷课处理规定：1. 一学期累计旷课10-19学时，给予警告处分；2. 20-29学时，给予严重警告处分；3. 30-39学时，给予记过处分；4. 40学时以上，给予留校察看或开除学籍处分。", "keywords": ["旷课处理", "旷课处罚"], "source": "学生手册 - 学生管理 - 请假管理"},
+                {"question": "迟到早退如何处理？", "answer": "迟到早退处理：1. 迟到或早退15分钟以内，按旷课1学时计算；2. 迟到或早退15分钟以上，按旷课2学时计算；3. 一学期累计迟到早退3次，给予批评教育；4. 累计5次以上，给予警告处分。", "keywords": ["迟到处理", "早退处理"], "source": "学生手册 - 学生管理 - 请假管理"},
+                {"question": "如何申请休学？", "answer": "学生因身体原因或其他特殊情况可申请休学。申请流程：1. 填写休学申请表；2. 提供相关证明材料；3. 家长签字同意；4. 经学院审核；5. 报教务处批准。", "keywords": ["休学", "申请休学", "休学流程"], "source": "学生手册 - 学生管理 - 学籍管理"},
+                {"question": "休学需要什么材料？", "answer": "休学需要的材料：1. 休学申请表；2. 相关证明材料（如医院诊断证明）；3. 家长签字同意书；4. 学院审核意见。", "keywords": ["休学材料", "休学需要什么"], "source": "学生手册 - 学生管理 - 学籍管理"},
+                {"question": "休学期间需要交学费吗？", "answer": "休学期间不需要缴纳学费。复学后按所在年级的学费标准缴纳学费。", "keywords": ["休学学费", "休学费用"], "source": "学生手册 - 学生管理 - 学籍管理"},
+                {"question": "休学期间可以参加考试吗？", "answer": "休学期间不可以参加学校组织的考试。复学后需参加相应的补考或重修。", "keywords": ["休学考试", "休学期间考试"], "source": "学生手册 - 学生管理 - 学籍管理"},
+                {"question": "如何申请复学？", "answer": "复学申请流程：1. 填写复学申请表；2. 提供相关证明材料（如康复证明）；3. 经学院审核；4. 报教务处批准；5. 办理复学手续。", "keywords": ["复学", "申请复学", "复学流程"], "source": "学生手册 - 学生管理 - 学籍管理"},
+                {"question": "复学需要什么材料？", "answer": "复学需要的材料：1. 复学申请表；2. 相关证明材料（如康复证明）；3. 学院审核意见；4. 教务处批准意见。", "keywords": ["复学材料", "复学需要什么"], "source": "学生手册 - 学生管理 - 学籍管理"},
+                {"question": "复学后如何选课？", "answer": "复学后选课：1. 到学院教学办公室咨询；2. 按照所在年级的培养方案选课；3. 参加相应的补修课程。", "keywords": ["复学选课", "复学后选课"], "source": "学生手册 - 学生管理 - 学籍管理"},
+                {"question": "如何申请退学？", "answer": "退学申请流程：1. 填写退学申请表；2. 家长签字同意；3. 经学院审核；4. 报教务处批准；5. 办理退学手续。", "keywords": ["退学", "申请退学", "退学流程"], "source": "学生手册 - 学生管理 - 学籍管理"},
+                {"question": "退学需要什么材料？", "answer": "退学需要的材料：1. 退学申请表；2. 家长签字同意书；3. 学院审核意见；4. 教务处批准意见。", "keywords": ["退学材料", "退学需要什么"], "source": "学生手册 - 学生管理 - 学籍管理"},
+                {"question": "退学后还能复学吗？", "answer": "退学后一般不能复学。如因特殊情况需要复学，需重新参加高考或研究生考试。", "keywords": ["退学复学", "退学后复学"], "source": "学生手册 - 学生管理 - 学籍管理"}
+            ],
+            "reward_punishment": [
+                {"question": "奖学金有哪些类型？", "answer": "学校设立的奖学金包括：1. 国家奖学金；2. 国家励志奖学金；3. 学校一等奖学金；4. 学校二等奖学金；5. 学校三等奖学金；6. 专项奖学金（如企业赞助奖学金）。", "keywords": ["奖学金", "奖学金类型", "有哪些奖学金"], "source": "学生手册 - 学生管理 - 奖惩制度"},
+                {"question": "国家奖学金的金额是多少？", "answer": "国家奖学金金额为每年8000元。", "keywords": ["国家奖学金", "奖学金金额"], "source": "学生手册 - 学生管理 - 奖惩制度"},
+                {"question": "国家励志奖学金的金额是多少？", "answer": "国家励志奖学金金额为每年5000元。", "keywords": ["国家励志奖学金", "励志奖学金金额"], "source": "学生手册 - 学生管理 - 奖惩制度"},
+                {"question": "学校奖学金的金额是多少？", "answer": "学校奖学金金额：1. 一等奖学金：3000元/年；2. 二等奖学金：2000元/年；3. 三等奖学金：1000元/年。", "keywords": ["学校奖学金", "校内奖学金金额"], "source": "学生手册 - 学生管理 - 奖惩制度"},
+                {"question": "奖学金评选条件是什么？", "answer": "奖学金评选条件：1. 学习成绩优异，综合测评排名靠前；2. 品德良好，无违纪行为；3. 积极参加社会实践和文体活动；4. 具体条件以学校当年通知为准。", "keywords": ["奖学金条件", "评选条件"], "source": "学生手册 - 学生管理 - 奖惩制度"},
+                {"question": "如何申请奖学金？", "answer": "奖学金申请流程：1. 学生本人申请；2. 班级评议；3. 学院审核；4. 学校审批；5. 公示后发放。", "keywords": ["申请奖学金", "奖学金申请"], "source": "学生手册 - 学生管理 - 奖惩制度"},
+                {"question": "奖学金什么时候评选？", "answer": "奖学金评选一般在每学年第一学期进行，具体时间以学校通知为准。", "keywords": ["奖学金评选时间", "什么时候评选"], "source": "学生手册 - 学生管理 - 奖惩制度"},
+                {"question": "奖学金什么时候发放？", "answer": "奖学金一般在每学年第二学期发放，具体时间以学校财务部门通知为准。", "keywords": ["奖学金发放", "什么时候发放"], "source": "学生手册 - 学生管理 - 奖惩制度"},
+                {"question": "三好学生评选条件是什么？", "answer": "三好学生评选条件：1. 学习成绩优异；2. 品德良好；3. 体育合格；4. 积极参加集体活动；5. 无违纪行为。", "keywords": ["三好学生", "评选条件"], "source": "学生手册 - 学生管理 - 奖惩制度"},
+                {"question": "优秀学生干部评选条件是什么？", "answer": "优秀学生干部评选条件：1. 担任学生干部职务；2. 工作认真负责；3. 学习成绩良好；4. 群众基础好；5. 无违纪行为。", "keywords": ["优秀学生干部", "干部评选"], "source": "学生手册 - 学生管理 - 奖惩制度"},
+                {"question": "优秀毕业生评选条件是什么？", "answer": "优秀毕业生评选条件：1. 学习成绩优异；2. 品德良好；3. 积极参加社会实践；4. 无违纪行为；5. 为学校做出突出贡献。", "keywords": ["优秀毕业生", "毕业评选"], "source": "学生手册 - 学生管理 - 奖惩制度"},
+                {"question": "违纪处分有哪些种类？", "answer": "违纪处分种类：1. 警告；2. 严重警告；3. 记过；4. 留校察看；5. 开除学籍。", "keywords": ["违纪处分", "处分种类"], "source": "学生手册 - 学生管理 - 奖惩制度"},
+                {"question": "考试作弊会受到什么处分？", "answer": "考试作弊属于严重违纪行为，根据学校规定，将受到：1. 取消考试资格，该课程成绩记为零分；2. 给予纪律处分，情节严重者可能被开除学籍；3. 影响学位授予。", "keywords": ["考试作弊", "作弊处分"], "source": "学生手册 - 学生管理 - 奖惩制度"},
+                {"question": "旷课会受到什么处分？", "answer": "旷课处分规定：1. 一学期累计旷课10-19学时，给予警告处分；2. 20-29学时，给予严重警告处分；3. 30-39学时，给予记过处分；4. 40学时以上，给予留校察看或开除学籍处分。", "keywords": ["旷课处分", "旷课处罚"], "source": "学生手册 - 学生管理 - 奖惩制度"},
+                {"question": "打架斗殴会受到什么处分？", "answer": "打架斗殴处分：1. 情节较轻者，给予警告或严重警告处分；2. 情节较重者，给予记过或留校察看处分；3. 情节严重者，给予开除学籍处分；4. 造成他人伤害的，还需承担相应的法律责任。", "keywords": ["打架斗殴", "斗殴处分"], "source": "学生手册 - 学生管理 - 奖惩制度"},
+                {"question": "偷窃会受到什么处分？", "answer": "偷窃处分：1. 情节较轻者，给予警告或严重警告处分；2. 情节较重者，给予记过或留校察看处分；3. 情节严重者，给予开除学籍处分；4. 构成违法犯罪的，移交司法机关处理。", "keywords": ["偷窃", "偷窃处分"], "source": "学生手册 - 学生管理 - 奖惩制度"},
+                {"question": "夜不归宿会受到什么处分？", "answer": "夜不归宿处分：1. 第一次，给予警告处分；2. 第二次，给予严重警告处分；3. 第三次及以上，给予记过或留校察看处分。", "keywords": ["夜不归宿", "晚归处分"], "source": "学生手册 - 学生管理 - 奖惩制度"},
+                {"question": "损坏公物会受到什么处分？", "answer": "损坏公物处分：1. 照价赔偿；2. 情节较轻者，给予警告或严重警告处分；3. 情节较重者，给予记过或留校察看处分。", "keywords": ["损坏公物", "公物处分"], "source": "学生手册 - 学生管理 - 奖惩制度"},
+                {"question": "如何申诉处分？", "answer": "处分申诉流程：1. 学生在收到处分决定书之日起5个工作日内提出申诉；2. 向学校学生申诉处理委员会提交申诉书；3. 学校在15个工作日内作出复查决定；4. 学生对复查决定不服的，可在15个工作日内向学校提出书面申诉。", "keywords": ["处分申诉", "申诉流程"], "source": "学生手册 - 学生管理 - 奖惩制度"},
+                {"question": "处分会记录在档案里吗？", "answer": "处分会记录在学生档案中。留校察看及以下处分在处分期满后，经学生申请、学校批准，可以从档案中撤除。", "keywords": ["处分记录", "档案记录"], "source": "学生手册 - 学生管理 - 奖惩制度"},
+                {"question": "处分期满后如何解除？", "answer": "处分解除流程：1. 处分期满前，学生向学院提出解除处分申请；2. 学院审核学生在处分期间的表现；3. 学校批准后解除处分；4. 留校察看及以下处分可以从档案中撤除。", "keywords": ["解除处分", "处分期满"], "source": "学生手册 - 学生管理 - 奖惩制度"},
+                {"question": "处分会影响毕业吗？", "answer": "处分可能影响毕业：1. 留校察看及以上处分未解除的，不能毕业；2. 处分会影响学位授予；3. 具体影响以学校相关规定为准。", "keywords": ["处分影响", "影响毕业"], "source": "学生手册 - 学生管理 - 奖惩制度"},
+                {"question": "处分会影响就业吗？", "answer": "处分可能影响就业：1. 处分会记录在档案中；2. 一些单位在招聘时会查看档案；3. 处分解除后，对就业的影响会减小。", "keywords": ["处分就业", "影响就业"], "source": "学生手册 - 学生管理 - 奖惩制度"},
+                {"question": "如何避免违纪？", "answer": "避免违纪的方法：1. 认真学习学生手册；2. 遵守学校规章制度；3. 增强法律意识和道德观念；4. 积极参加有益活动；5. 遇到问题及时向老师寻求帮助。", "keywords": ["避免违纪", "如何守纪"], "source": "学生手册 - 学生管理 - 奖惩制度"},
+                {"question": "校园文明建设包括哪些内容？", "answer": "校园文明建设内容：1. 遵守校规校纪；2. 尊敬师长，团结同学；3. 爱护校园环境；4. 文明用语，礼貌待人；5. 积极参加校园文化活动。", "keywords": ["校园文明", "文明建设"], "source": "学生手册 - 学生管理 - 奖惩制度"},
+                {"question": "如何举报违纪行为？", "answer": "举报违纪行为：1. 向辅导员或班主任举报；2. 向学院学生工作办公室举报；3. 向学校学生处举报；4. 可以匿名举报，但提供的信息应真实可靠。", "keywords": ["举报违纪", "如何举报"], "source": "学生手册 - 学生管理 - 奖惩制度"},
+                {"question": "学生申诉委员会的职责是什么？", "answer": "学生申诉委员会职责：1. 受理学生对处分的申诉；2. 对申诉进行复查；3. 作出复查决定；4. 维护学生的合法权益。", "keywords": ["申诉委员会", "委员会职责"], "source": "学生手册 - 学生管理 - 奖惩制度"},
+                {"question": "如何申请撤销处分？", "answer": "撤销处分申请：1. 处分期满后，学生向学院提出申请；2. 学院审核学生在处分期间的表现；3. 学校批准后撤销处分；4. 撤销后可以从档案中撤除处分记录。", "keywords": ["撤销处分", "申请撤销"], "source": "学生手册 - 学生管理 - 奖惩制度"}
+            ],
+            "accommodation": [
+                {"question": "宿舍费用是多少？", "answer": "宿舍费用标准：1. 四人间：1200元/学年；2. 六人间：800元/学年；3. 八人间：600元/学年。费用在每学年开学时与学费一并缴纳。具体标准以学校当年公布为准。", "keywords": ["宿舍费用", "住宿费", "宿舍多少钱"], "source": "学生手册 - 后勤管理 - 住宿管理"},
+                {"question": "宿舍可以使用哪些电器？", "answer": "宿舍允许使用的电器：1. 电脑、手机充电器；2. 台灯；3. 电风扇；4. 电吹风（功率不超过1000W）。禁止使用：热得快、电磁炉、电饭煲、电热毯等大功率电器。", "keywords": ["宿舍电器", "可用电器", "电器使用"], "source": "学生手册 - 后勤管理 - 住宿管理"},
+                {"question": "宿舍用水用电有什么规定？", "answer": "宿舍水电规定：1. 学生宿舍实行定量供应水电；2. 超出部分需要自行付费；3. 注意节约用水用电；4. 禁止私拉乱接电线；5. 离开宿舍时关闭电器电源。", "keywords": ["宿舍水电", "用水用电"], "source": "学生手册 - 后勤管理 - 住宿管理"},
+                {"question": "宿舍卫生有什么要求？", "answer": "宿舍卫生要求：1. 保持宿舍整洁干净；2. 定期打扫卫生；3. 垃圾及时清理；4. 物品摆放整齐；5. 禁止在宿舍内饲养宠物。", "keywords": ["宿舍卫生", "卫生要求"], "source": "学生手册 - 后勤管理 - 住宿管理"},
+                {"question": "宿舍安全有什么注意事项？", "answer": "宿舍安全注意事项：1. 离开宿舍时锁好门窗；2. 妥善保管个人财物；3. 禁止使用明火；4. 禁止存放易燃易爆物品；5. 发现安全隐患及时报告。", "keywords": ["宿舍安全", "安全注意"], "source": "学生手册 - 后勤管理 - 住宿管理"},
+                {"question": "如何申请宿舍调换？", "answer": "宿舍调换申请：1. 填写宿舍调换申请表；2. 说明调换原因；3. 经辅导员审核；4. 后勤部门批准；5. 办理调换手续。", "keywords": ["宿舍调换", "调换宿舍"], "source": "学生手册 - 后勤管理 - 住宿管理"},
+                {"question": "宿舍钥匙丢失怎么办？", "answer": "宿舍钥匙丢失处理：1. 及时向宿管阿姨报告；2. 申请更换门锁；3. 承担换锁费用；4. 领取新钥匙。", "keywords": ["钥匙丢失", "宿舍钥匙"], "source": "学生手册 - 后勤管理 - 住宿管理"},
+                {"question": "宿舍门禁时间是什么时候？", "answer": "宿舍门禁时间：1. 周一至周四：23:00；2. 周五至周日：23:30。超过门禁时间需要登记并说明原因。", "keywords": ["门禁时间", "宿舍关门"], "source": "学生手册 - 后勤管理 - 住宿管理"},
+                {"question": "晚归会受到什么处分？", "answer": "晚归处分：1. 第一次晚归，给予警告；2. 第二次晚归，给予严重警告；3. 第三次及以上晚归，给予记过或留校察看处分。", "keywords": ["晚归处分", "晚归处罚"], "source": "学生手册 - 后勤管理 - 住宿管理"},
+                {"question": "夜不归宿会受到什么处分？", "answer": "夜不归宿处分：1. 第一次，给予警告处分；2. 第二次，给予严重警告处分；3. 第三次及以上，给予记过或留校察看处分。", "keywords": ["夜不归宿", "夜不归宿处分"], "source": "学生手册 - 后勤管理 - 住宿管理"},
+                {"question": "如何申请退宿？", "answer": "退宿申请：1. 填写退宿申请表；2. 说明退宿原因；3. 经辅导员审核；4. 后勤部门批准；5. 办理退宿手续，交还宿舍钥匙。", "keywords": ["退宿", "申请退宿"], "source": "学生手册 - 后勤管理 - 住宿管理"},
+                {"question": "退宿后可以再申请住宿吗？", "answer": "退宿后如需重新住宿，需重新申请，经学校批准后方可入住。", "keywords": ["退宿后住宿", "重新住宿"], "source": "学生手册 - 后勤管理 - 住宿管理"},
+                {"question": "宿舍维修如何申请？", "answer": "宿舍维修申请：1. 到宿管阿姨处登记；2. 说明维修内容；3. 后勤部门安排维修人员；4. 维修完成后验收。", "keywords": ["宿舍维修", "维修申请"], "source": "学生手册 - 后勤管理 - 住宿管理"},
+                {"question": "宿舍网络如何办理？", "answer": "宿舍网络办理：1. 到学校网络中心办理；2. 缴纳网络费用；3. 领取网络账号；4. 按照说明连接网络。", "keywords": ["宿舍网络", "网络办理"], "source": "学生手册 - 后勤管理 - 住宿管理"},
+                {"question": "宿舍网络费用是多少？", "answer": "宿舍网络费用：1. 包月：30元/月；2. 包学期：120元/学期。具体费用以学校网络中心公布为准。", "keywords": ["网络费用", "宿舍网费"], "source": "学生手册 - 后勤管理 - 住宿管理"},
+                {"question": "宿舍可以留宿外人吗？", "answer": "宿舍禁止留宿外人。如需留宿，需经宿管阿姨批准，并办理临时住宿登记。", "keywords": ["留宿外人", "宿舍留宿"], "source": "学生手册 - 后勤管理 - 住宿管理"},
+                {"question": "宿舍作息时间有什么规定？", "answer": "宿舍作息时间：1. 早上：6:00起床；2. 晚上：23:00熄灯（周五、周六23:30）；3. 保持宿舍安静，不影响他人休息。", "keywords": ["宿舍作息", "作息时间"], "source": "学生手册 - 后勤管理 - 住宿管理"},
+                {"question": "宿舍财产安全如何保障？", "answer": "保障宿舍财产安全：1. 离开宿舍时锁好门窗；2. 贵重物品妥善保管；3. 不随意留宿他人；4. 发现可疑人员及时报告；5. 购买财产保险。", "keywords": ["财产安全", "宿舍安全"], "source": "学生手册 - 后勤管理 - 住宿管理"},
+                {"question": "如何处理宿舍矛盾？", "answer": "处理宿舍矛盾：1. 相互理解，相互包容；2. 及时沟通，解决问题；3. 寻求辅导员或宿管阿姨帮助；4. 必要时申请调换宿舍。", "keywords": ["宿舍矛盾", "矛盾处理"], "source": "学生手册 - 后勤管理 - 住宿管理"},
+                {"question": "宿舍管理规定有哪些？", "answer": "宿舍管理规定：1. 遵守作息时间；2. 保持宿舍卫生；3. 注意安全用电；4. 遵守门禁制度；5. 爱护公共设施；6. 团结同学，互相帮助。", "keywords": ["宿舍规定", "管理规定"], "source": "学生手册 - 后勤管理 - 住宿管理"},
+                {"question": "新生如何分配宿舍？", "answer": "新生宿舍分配：1. 学校根据专业、班级分配宿舍；2. 尽量安排同专业、同班级的学生住在一起；3. 特殊情况可以申请调整。", "keywords": ["新生宿舍", "宿舍分配"], "source": "学生手册 - 后勤管理 - 住宿管理"},
+                {"question": "宿舍家具损坏怎么办？", "answer": "宿舍家具损坏处理：1. 自然损坏的，由学校负责维修；2. 人为损坏的，需要照价赔偿；3. 及时向宿管阿姨报告。", "keywords": ["家具损坏", "宿舍家具"], "source": "学生手册 - 后勤管理 - 住宿管理"},
+                {"question": "宿舍卫生检查多久一次？", "answer": "宿舍卫生检查：1. 每周检查一次；2. 重要节日前检查；3. 检查结果作为评优依据。", "keywords": ["卫生检查", "检查频率"], "source": "学生手册 - 后勤管理 - 住宿管理"},
+                {"question": "优秀宿舍评选条件是什么？", "answer": "优秀宿舍评选条件：1. 卫生整洁；2. 纪律良好；3. 团结互助；4. 安全无事故；5. 积极参加宿舍活动。", "keywords": ["优秀宿舍", "评选条件"], "source": "学生手册 - 后勤管理 - 住宿管理"},
+                {"question": "宿舍用电最大功率是多少？", "answer": "宿舍用电最大功率：1. 每间宿舍总功率不超过1500W；2. 单个电器功率不超过1000W；3. 禁止使用大功率电器。", "keywords": ["用电功率", "最大功率"], "source": "学生手册 - 后勤管理 - 住宿管理"},
+                {"question": "宿舍热水供应时间是什么时候？", "answer": "宿舍热水供应时间：1. 早上：6:30-8:30；2. 中午：11:30-13:30；3. 晚上：17:30-23:30。具体时间以学校通知为准。", "keywords": ["热水供应", "供应时间"], "source": "学生手册 - 后勤管理 - 住宿管理"},
+                {"question": "宿舍饮用水如何解决？", "answer": "宿舍饮用水：1. 学校提供直饮水；2. 可以到开水房打开水；3. 也可以自行购买桶装水。", "keywords": ["饮用水", "宿舍喝水"], "source": "学生手册 - 后勤管理 - 住宿管理"}
+            ],
+            "classroom_management": [
+                {"question": "课堂纪律有哪些要求？", "answer": "课堂纪律要求：1. 按时上课，不迟到早退；2. 遵守课堂秩序，不随意说话、打闹；3. 认真听讲，积极参与课堂互动；4. 尊重教师，不打断教师讲课；5. 保持课堂卫生，不乱扔垃圾；6. 手机调至静音或关机状态。", "keywords": ["课堂纪律", "课堂要求", "上课纪律"], "source": "学生手册 - 学生管理 - 课堂管理"},
+                {"question": "迟到早退会受到什么处罚？", "answer": "迟到早退处罚：1. 迟到或早退15分钟以内，按旷课1学时计算；2. 迟到或早退15分钟以上，按旷课2学时计算；3. 一学期累计迟到早退3次，给予批评教育；4. 累计5次以上，给予警告处分。", "keywords": ["迟到早退", "迟到处罚", "早退处罚"], "source": "学生手册 - 学生管理 - 课堂管理"},
+                {"question": "旷课会受到什么处罚？", "answer": "旷课处罚规定：1. 一学期累计旷课10-19学时，给予警告处分；2. 20-29学时，给予严重警告处分；3. 30-39学时，给予记过处分；4. 40学时以上，给予留校察看或开除学籍处分。", "keywords": ["旷课", "旷课处罚"], "source": "学生手册 - 学生管理 - 课堂管理"},
+                {"question": "课堂上可以使用手机吗？", "answer": "课堂手机使用规定：1. 上课期间手机应调至静音或关机状态；2. 不得在课堂上看手机、玩手机；3. 因特殊情况需要使用手机，应经任课教师同意；4. 违反规定，教师有权没收手机，并按课堂违纪处理。", "keywords": ["课堂手机", "上课用手机"], "source": "学生手册 - 学生管理 - 课堂管理"},
+                {"question": "如何提高课堂学习效率？", "answer": "提高课堂学习效率的方法：1. 课前预习，了解课程内容；2. 认真听讲，做好笔记；3. 积极思考，主动回答问题；4. 及时提问，解决疑难问题；5. 课后复习，巩固所学知识；6. 与同学讨论，加深理解。", "keywords": ["学习效率", "课堂学习", "学习方法"], "source": "学生手册 - 学生管理 - 课堂管理"},
+                {"question": "课堂笔记应该如何做？", "answer": "课堂笔记方法：1. 记录重点内容和关键概念；2. 使用简洁的语言和符号；3. 注意记录教师的补充内容；4. 课后及时整理笔记；5. 使用不同颜色标记重点；6. 定期复习笔记，加深记忆。", "keywords": ["课堂笔记", "做笔记", "笔记方法"], "source": "学生手册 - 学生管理 - 课堂管理"},
+                {"question": "课堂上可以吃东西吗？", "answer": "课堂纪律规定：1. 上课期间不得吃东西；2. 不得喝饮料（矿泉水除外）；3. 保持课堂卫生；4. 违反规定，教师有权制止，并按课堂违纪处理；5. 屡教不改的，给予纪律处分。", "keywords": ["课堂吃东西", "上课饮食"], "source": "学生手册 - 学生管理 - 课堂管理"},
+                {"question": "课堂上可以睡觉吗？", "answer": "课堂纪律规定：1. 上课期间应保持清醒，认真听讲；2. 不得趴在桌上睡觉；3. 教师发现学生睡觉，应提醒或制止；4. 多次在课堂上睡觉的，按课堂违纪处理；5. 影响课堂秩序的，给予纪律处分。", "keywords": ["课堂睡觉", "上课睡觉"], "source": "学生手册 - 学生管理 - 课堂管理"},
+                {"question": "如何向教师提问？", "answer": "课堂提问礼仪：1. 举手示意，经教师允许后发言；2. 提问应简洁明了；3. 提问前应先思考，避免问与课堂无关的问题；4. 尊重教师和其他同学；5. 认真听取教师的回答。", "keywords": ["课堂提问", "提问礼仪"], "source": "学生手册 - 学生管理 - 课堂管理"},
+                {"question": "课堂上可以离开教室吗？", "answer": "课堂离席规定：1. 上课期间原则上不得随意离开教室；2. 因特殊情况需要离开，应经任课教师同意；3. 离开时应轻声，不影响他人；4. 未经批准擅自离开，按早退或旷课处理。", "keywords": ["离开教室", "课堂离席"], "source": "学生手册 - 学生管理 - 课堂管理"},
+                {"question": "实验课有什么特殊要求？", "answer": "实验课要求：1. 提前预习实验内容；2. 遵守实验室安全规定；3. 爱护实验仪器设备；4. 认真记录实验数据；5. 按时完成实验报告；6. 保持实验室整洁。", "keywords": ["实验课", "实验要求"], "source": "学生手册 - 学生管理 - 课堂管理"},
+                {"question": "实验课安全注意事项有哪些？", "answer": "实验课安全注意事项：1. 严格遵守实验室安全规程；2. 正确使用实验仪器设备；3. 穿戴必要的防护用品；4. 不擅自改变实验步骤；5. 发现异常情况立即报告；6. 熟悉紧急疏散路线。", "keywords": ["实验安全", "实验室安全"], "source": "学生手册 - 学生管理 - 课堂管理"},
+                {"question": "实验报告应该如何写？", "answer": "实验报告写作要求：1. 报告内容完整，包括实验目的、原理、步骤、数据、结论等；2. 数据真实准确，不得伪造；3. 分析讨论深入，有自己的见解；4. 格式规范，书写工整；5. 按时提交。", "keywords": ["实验报告", "报告写作"], "source": "学生手册 - 学生管理 - 课堂管理"},
+                {"question": "体育课有什么特殊要求？", "answer": "体育课要求：1. 穿着运动服和运动鞋；2. 提前到达场地做准备活动；3. 遵守体育教师指导；4. 注意安全，避免运动损伤；5. 因身体原因不能上课，需提供医院证明；6. 爱护体育器材。", "keywords": ["体育课", "体育要求"], "source": "学生手册 - 学生管理 - 课堂管理"},
+                {"question": "体育课免修如何申请？", "answer": "体育课免修申请：1. 因身体原因无法参加体育课，可申请免修；2. 提供二级甲等以上医院出具的诊断证明；3. 填写免修申请表；4. 经体育教研室审核；5. 报教务处批准；6. 免修后需参加体育保健课。", "keywords": ["体育免修", "免修申请"], "source": "学生手册 - 学生管理 - 课堂管理"},
+                {"question": "课堂上可以录音录像吗？", "answer": "课堂录音录像规定：1. 未经任课教师同意，不得录音录像；2. 经同意后录音录像，仅供个人学习使用；3. 不得将录音录像上传网络或传播；4. 违反规定，按侵犯知识产权处理。", "keywords": ["课堂录音", "课堂录像"], "source": "学生手册 - 学生管理 - 课堂管理"},
+                {"question": "如何参与课堂讨论？", "answer": "课堂讨论参与方法：1. 认真听讲，理解讨论主题；2. 积极思考，准备自己的观点；3. 发言时声音清晰，表达清楚；4. 尊重他人观点，理性讨论；5. 善于倾听，学习他人长处。", "keywords": ["课堂讨论", "参与讨论"], "source": "学生手册 - 学生管理 - 课堂管理"},
+                {"question": "小组作业应该如何完成？", "answer": "小组作业完成要求：1. 明确分工，各司其职；2. 定期沟通，协调进度；3. 共同讨论，集思广益；4. 按时完成，保证质量；5. 公平评价，认可每个人的贡献。", "keywords": ["小组作业", "团队合作"], "source": "学生手册 - 学生管理 - 课堂管理"},
+                {"question": "课堂展示有什么要求？", "answer": "课堂展示要求：1. 准备充分，内容充实；2. PPT制作精美，图文并茂；3. 讲解清晰，重点突出；4. 控制时间，不超时；5. 回答提问，展示专业素养；6. 仪表得体，精神饱满。", "keywords": ["课堂展示", "展示要求"], "source": "学生手册 - 学生管理 - 课堂管理"},
+                {"question": "如何克服课堂紧张情绪？", "answer": "克服课堂紧张的方法：1. 充分准备，增强自信；2. 深呼吸，放松身心；3. 积极心理暗示；4. 将注意力集中在内容上；5. 多练习，积累经验；6. 正确看待失误，不要过分在意。", "keywords": ["课堂紧张", "克服紧张"], "source": "学生手册 - 学生管理 - 课堂管理"},
+                {"question": "课堂上可以戴耳机吗？", "answer": "课堂纪律规定：1. 上课期间不得戴耳机听音乐；2. 不得使用任何影响听课的电子设备；3. 教师有权要求取下耳机；4. 拒不配合的，按课堂违纪处理。", "keywords": ["戴耳机", "课堂耳机"], "source": "学生手册 - 学生管理 - 课堂管理"},
+                {"question": "课堂上可以看书吗？", "answer": "课堂纪律规定：1. 上课期间应认真听讲，不得看与课程无关的书籍；2. 经教师允许，可以看课程相关参考书；3. 看课外书影响听课的，教师有权制止；4. 屡教不改的，按课堂违纪处理。", "keywords": ["课堂看书", "上课看书"], "source": "学生手册 - 学生管理 - 课堂管理"},
+                {"question": "如何处理课堂上的突发情况？", "answer": "课堂突发情况处理：1. 身体不适，应立即告知教师，前往医务室；2. 发现安全隐患，及时报告教师；3. 遇到紧急情况，听从教师指挥；4. 保持冷静，不慌乱。", "keywords": ["突发情况", "课堂应急"], "source": "学生手册 - 学生管理 - 课堂管理"},
+                {"question": "如何与教师沟通？", "answer": "与教师沟通方法：1. 尊重教师，礼貌待人；2. 选择合适的时间和地点；3. 表达清楚，言简意赅；4. 虚心听取教师意见；5. 感谢教师的帮助和指导。", "keywords": ["教师沟通", "与教师交流"], "source": "学生手册 - 学生管理 - 课堂管理"},
+                {"question": "课堂上可以换座位吗？", "answer": "课堂座位规定：1. 一般按学号或教师安排的座位就坐；2. 不得随意更换座位；3. 因视力等原因需要调整座位，应向教师说明；4. 经教师同意后方可调整。", "keywords": ["换座位", "课堂座位"], "source": "学生手册 - 学生管理 - 课堂管理"},
+                {"question": "如何对待课堂作业？", "answer": "课堂作业要求：1. 认真完成，不抄袭；2. 按时提交，不拖延；3. 书写工整，格式规范；4. 独立思考，有自己的见解；5. 遇到问题及时请教。", "keywords": ["课堂作业", "作业要求"], "source": "学生手册 - 学生管理 - 课堂管理"},
+                {"question": "课堂上可以聊天吗？", "answer": "课堂纪律规定：1. 上课期间不得交头接耳、聊天；2. 有问题可以举手向教师提问；3. 需要与同学讨论的，应在教师安排下进行；4. 违反规定，教师有权制止，并按课堂违纪处理。", "keywords": ["课堂聊天", "上课说话"], "source": "学生手册 - 学生管理 - 课堂管理"},
+                {"question": "如何准备课堂测验？", "answer": "课堂测验准备：1. 平时认真学习，及时复习；2. 掌握重点内容"}
+            ]
+        };
+
+        // 意图识别
+        function identifyIntent(question) {
+            const intents = {
+                'course_selection': ['选课', '退课', '课程', '学分', '成绩', '考试', '重修', '补考', '缓考', '绩点'],
+                'leave_request': ['请假', '续假', '销假', '病假', '事假', '公假', '休学', '复学', '材料', '审批'],
+                'reward_punishment': ['奖学金', '奖励', '处分', '评优', '三好学生', '优秀学生', '违纪', '作弊'],
+                'accommodation': ['宿舍', '住宿', '水电费', '维修', '卫生', '钥匙', '退宿', '门禁', '晚归'],
+                'classroom_management': ['课堂', '纪律', '迟到', '早退', '旷课', '互动', '笔记', '实验', '体育']
+            };
+            
+            const intentScores = {};
+            const questionLower = question.toLowerCase();
+            
+            for (const [intent, keywords] of Object.entries(intents)) {
+                intentScores[intent] = 0;
+                for (const keyword of keywords) {
+                    if (questionLower.includes(keyword)) {
+                        intentScores[intent]++;
+                    }
+                }
+            }
+            
+            let maxScore = 0;
+            let bestIntent = null;
+            for (const [intent, score] of Object.entries(intentScores)) {
+                if (score > maxScore) {
+                    maxScore = score;
+                    bestIntent = intent;
+                }
+            }
+            
+            return bestIntent;
+        }
+
+        // 检查是否是上下文问题
+        function isContextualQuestion(question, context) {
+            if (!context || context.length === 0) {
+                return false;
+            }
+            
+            const questionLower = question.toLowerCase();
+            const contextualKeywords = ['这些', '那个', '它', '他', '她', '这个', '刚才', '然后', '接着', '还有', '呢', '吗', '怎么', '如何', '多少', '哪里', '谁', '那', '哪', '呢'];
+            
+            for (const keyword of contextualKeywords) {
+                if (questionLower.includes(keyword)) {
+                    return true;
+                }
+            }
+            
+            if (question.length < 10) {
+                return true;
+            }
+            
+            return false;
+        }
+
+        // 规则匹配
+        function ruleBasedMatching(question, intent) {
+            const matchedAnswers = [];
+            const questionLower = question.toLowerCase();
+            const questionChars = new Set(questionLower);
+            
+            const categoriesToSearch = intent ? [intent] : Object.keys(knowledgeBase);
+            
+            for (const category of categoriesToSearch) {
+                if (!knowledgeBase[category]) continue;
+                
+                for (const item of knowledgeBase[category]) {
+                    let matchScore = 0;
+                    const itemQuestion = item.question.toLowerCase();
+                    const itemKeywords = item.keywords || [];
+                    
+                    for (const keyword of itemKeywords) {
+                        if (questionLower.includes(keyword)) {
+                            matchScore += 3;
+                        }
+                    }
+                    
+                    if (itemQuestion.includes(questionLower) || questionLower.includes(itemQuestion)) {
+                        matchScore += 10;
+                    }
+                    
+                    const commonChars = [...questionChars].filter(char => itemQuestion.includes(char)).length;
+                    if (commonChars > 3) {
+                        matchScore += commonChars * 0.1;
+                    }
+                    
+                    const qWords = questionLower.split(' ');
+                    const answerLower = item.answer.toLowerCase();
+                    for (const word of qWords) {
+                        if (word.length > 1 && answerLower.includes(word)) {
+                            matchScore += 0.5;
+                        }
+                    }
+                    
+                    const coreWordsMap = {
+                        '给谁': ['交给谁', '给谁', '交谁', '给谁审批', '交给'],
+                        '审批': ['审批', '审核', '批准'],
+                        '材料': ['材料', '证明', '文件'],
+                        '时间': ['时间', '期限', '多久'],
+                        '费用': ['费用', '多少钱', '收费', '退费'],
+                        '流程': ['流程', '步骤', '程序']
+                    };
+                    
+                    for (const [qWord, matchWords] of Object.entries(coreWordsMap)) {
+                        if (questionLower.includes(qWord)) {
+                            for (const mWord of matchWords) {
+                                if (itemQuestion.includes(mWord) || item.answer.includes(mWord)) {
+                                    matchScore += 2;
+                                }
+                            }
+                        }
+                    }
+                    
+                    if (matchScore > 0) {
+                        matchedAnswers.push({
+                            answer: item.answer,
+                            source: item.source,
+                            category: category,
+                            score: matchScore,
+                            question: item.question
+                        });
+                    }
+                }
+            }
+            
+            matchedAnswers.sort((a, b) => b.score - a.score);
+            return matchedAnswers;
+        }
+
+        // 检索增强
+        function retrieveEnhanced(question, context) {
+            const isContextual = isContextualQuestion(question, context);
+            const intent = identifyIntent(question);
+            let matchedAnswers = ruleBasedMatching(question, intent);
+            
+            if (matchedAnswers.length === 0) {
+                matchedAnswers = ruleBasedMatching(question, null);
+            }
+            
+            if (context && context.length > 0 && matchedAnswers.length > 0) {
+                const lastContext = context[context.length - 1];
+                let lastCategory = null;
+                
+                for (const [cat, items] of Object.entries(knowledgeBase)) {
+                    for (const item of items) {
+                        if (item.question === lastContext.question) {
+                            lastCategory = cat;
+                            break;
+                        }
+                    }
+                    if (lastCategory) break;
+                }
+                
+                for (const answer of matchedAnswers) {
+                    let scoreBoost = 0;
+                    
+                    if (isContextual) {
+                        scoreBoost += 2.0;
+                    }
+                    
+                    if (lastCategory && answer.category === lastCategory) {
+                        scoreBoost += 3.0;
+                    }
+                    
+                    let lastQKeywords = [];
+                    if (lastCategory && knowledgeBase[lastCategory]) {
+                        for (const item of knowledgeBase[lastCategory]) {
+                            if (item.question === lastContext.question) {
+                                lastQKeywords = item.keywords || [];
+                                break;
+                            }
+                        }
+                    }
+                    
+                    for (const kw of lastQKeywords) {
+                        if (answer.question.toLowerCase().includes(kw)) {
+                            scoreBoost += 2.0;
+                        }
+                    }
+                    
+                    answer.score += scoreBoost;
+                }
+                
+                matchedAnswers.sort((a, b) => b.score - a.score);
+            }
+            
+            return { matchedAnswers, isContextual };
+        }
+
+        // 添加用户消息
+        function addUserMessage(text) {
+            const chatArea = document.getElementById('chatArea');
+            const welcomeMessage = document.getElementById('welcomeMessage');
+            if (welcomeMessage) {
+                welcomeMessage.style.display = 'none';
+            }
+            
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message user';
+            messageDiv.innerHTML = `<div class="message-bubble">${text}</div>`;
+            chatArea.appendChild(messageDiv);
+            chatArea.scrollTop = chatArea.scrollHeight;
+        }
+
+        // 添加机器人消息
+        function addBotMessage(text, source) {
+            const chatArea = document.getElementById('chatArea');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message bot';
+            messageDiv.innerHTML = `
+                <div class="message-bubble">${text}</div>
+                <div class="message-source">${source}</div>
+            `;
+            chatArea.appendChild(messageDiv);
+            chatArea.scrollTop = chatArea.scrollHeight;
+        }
+
+        // 添加上下文指示器
+        function addContextIndicator() {
+            const chatArea = document.getElementById('chatArea');
+            const indicatorDiv = document.createElement('div');
+            indicatorDiv.className = 'context-indicator';
+            indicatorDiv.textContent = '🔄 正在处理上下文相关问题';
+            chatArea.appendChild(indicatorDiv);
+            chatArea.scrollTop = chatArea.scrollHeight;
+        }
+
+        // 显示输入中指示器
+        function showTypingIndicator() {
+            const typingIndicator = document.getElementById('typingIndicator');
+            typingIndicator.classList.add('active');
+        }
+
+        // 隐藏输入中指示器
+        function hideTypingIndicator() {
+            const typingIndicator = document.getElementById('typingIndicator');
+            typingIndicator.classList.remove('active');
+        }
+
+        // 发送消息
+        async function sendMessage(text) {
+            const inputField = document.getElementById('inputField');
+            const question = text || inputField.value.trim();
+            
+            if (!question) return;
+            
+            addUserMessage(question);
+            inputField.value = '';
+            document.getElementById('sendBtn').disabled = true;
+            showTypingIndicator();
+            
+            try {
+                const { matchedAnswers, isContextual } = retrieveEnhanced(question, context);
+                
+                hideTypingIndicator();
+                
+                if (isContextual) {
+                    addContextIndicator();
+                }
+                
+                if (matchedAnswers.length > 0) {
+                    addBotMessage(matchedAnswers[0].answer, matchedAnswers[0].source);
+                    context.push({ question: question, answer: matchedAnswers[0].answer });
+                } else {
+                    addBotMessage('抱歉，我暂时无法回答这个问题，请尝试其他问题。', '系统');
+                    context.push({ question: question, answer: '抱歉，我暂时无法回答这个问题，请尝试其他问题。' });
+                }
+            } catch (error) {
+                hideTypingIndicator();
+                addBotMessage('抱歉，系统暂时无法响应，请稍后再试。', '系统');
+            }
+            
+            document.getElementById('sendBtn').disabled = false;
+            inputField.focus();
+        }
+
+        // 上下文管理
+        let context = [];
+
+        // 快速问题
+        const quickQuestions = [
+            '如何选课？',
+            '请假需要什么材料？',
+            '奖学金有哪些类型？',
+            '宿舍费用是多少？',
+            '课堂纪律有哪些要求？'
+        ];
+
+        // 初始化快速问题
+        function initQuickQuestions() {
+            const quickTags = document.getElementById('quickTags');
+            quickQuestions.forEach(question => {
+                const tag = document.createElement('div');
+                tag.className = 'quick-tag';
+                tag.textContent = question;
+                tag.addEventListener('click', () => sendMessage(question));
+                quickTags.appendChild(tag);
+            });
+        }
+
+        // 事件监听器
+        document.addEventListener('DOMContentLoaded', function() {
+            initQuickQuestions();
+            
+            document.getElementById('sendBtn').addEventListener('click', () => sendMessage());
+            
+            document.getElementById('inputField').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    sendMessage();
+                }
+            });
+            
+            // 初始欢迎消息
+            setTimeout(() => {
+                addBotMessage('你好！我是学在宁工智能助手，有什么可以帮助你的吗？', '系统');
+            }, 1000);
+        });
+    </script>
+</body>
+</html>
